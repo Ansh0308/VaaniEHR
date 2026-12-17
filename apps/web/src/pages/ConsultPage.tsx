@@ -1,11 +1,18 @@
 // PG-06 Consultation (doctor): consent-gated recording and a DRAFT live transcript (Phase 4B Run 1).
 // Recording needs audio + AI-processing consent on record (the server enforces it again when the token is issued and
 // while streaming). Transcript edits stay in this page's memory for now; saving comes with the transcript API.
-import { CircleAlert, CircleCheck, FileCheck2, LoaderCircle, Save } from 'lucide-react';
+import {
+  CircleAlert,
+  CircleCheck,
+  FileCheck2,
+  FlaskConical,
+  LoaderCircle,
+  Save,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { useAsrRecording } from '../asr/useAsrRecording';
+import { useAsrRecording, type Speaker } from '../asr/useAsrRecording';
 import { fromSaved, useTranscriptSave, type SavedTranscript } from '../asr/useTranscriptSave';
 import { errorText } from '../api/errorText';
 import type { ConsentState, Session } from '../api/types';
@@ -30,13 +37,20 @@ import { useConceptSuggestions } from '../facts/useConceptSuggestions';
 import { usePathwayAids } from '../facts/usePathwayAids';
 import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
+import { Input, Select } from '../components/ui/Field';
 import { Modal } from '../components/ui/Overlay';
 import { useToast } from '../components/ui/Toast';
 import { Skeleton } from '../components/ui/Feedback';
 import { Tabs } from '../components/ui/Tabs';
 
-export function ConsultPage() {
+export function ConsultPage({
+  demoMode = import.meta.env.VITE_DEMO_MODE === 'true',
+}: {
+  demoMode?: boolean;
+} = {}) {
   const { t, i18n } = useTranslation('consult');
+  const [simSpeaker, setSimSpeaker] = useState<Speaker>('patient');
+  const [simLine, setSimLine] = useState('');
   const { sessionId = '' } = useParams();
   const { api } = useAuth();
   const consent = useRequest(
@@ -233,6 +247,62 @@ export function ConsultPage() {
             engine: (rec.lastRun.engineSeconds ?? rec.lastRun.audioSeconds).toFixed(1),
           })}
         </Banner>
+      ) : null}
+
+      {demoMode && consentOk ? (
+        <section
+          aria-label={t('consult:pathway.simulated.title')}
+          className="flex flex-col gap-3 rounded-lg border border-dashed border-ink bg-sunken p-4"
+          data-testid="simulated-transcript-box"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+              <FlaskConical aria-hidden="true" className="size-4 shrink-0" />
+              {t('consult:pathway.simulated.title')}
+            </p>
+            <Button
+              disabled={rec.state === 'recording' || rec.state === 'connecting'}
+              onClick={() => {
+                rec.addSimulatedSegment('patient', 'Namaste, tav kyarthi chhe?', 'en');
+                rec.addSimulatedSegment('doctor', 'Drug-A twice a day.', 'en');
+              }}
+            >
+              {t('consult:pathway.simulated.loadPreset')}
+            </Button>
+          </div>
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!simLine.trim()) return;
+              rec.addSimulatedSegment(simSpeaker, simLine, 'en');
+              setSimLine('');
+            }}
+          >
+            <Select
+              label={t('consult:pathway.simulated.speakerLabel')}
+              value={simSpeaker}
+              onChange={(event) => setSimSpeaker(event.target.value as Speaker)}
+              options={[
+                { value: 'patient', label: t('consult:transcript.speaker.patient') },
+                { value: 'doctor', label: t('consult:transcript.speaker.doctor') },
+              ]}
+            />
+            <div className="min-w-56 flex-1">
+              <Input
+                label={t('consult:pathway.simulated.lineLabel')}
+                value={simLine}
+                onChange={(event) => setSimLine(event.target.value)}
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={!simLine.trim() || rec.state === 'recording' || rec.state === 'connecting'}
+            >
+              {t('consult:pathway.simulated.addLine')}
+            </Button>
+          </form>
+        </section>
       ) : null}
 
       <TranscriptPane segments={segments} onSpeaker={rec.setSpeaker} onEditSave={rec.editText} />

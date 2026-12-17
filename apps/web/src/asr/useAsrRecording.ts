@@ -181,6 +181,29 @@ export function useAsrRecording(sessionId: string, makeDeps?: () => AsrDeps) {
     () => setSegments((list) => list.map((s) => ({ ...s, locked: true }))),
     [],
   );
+  /** Adds a typed/preset simulated segment without opening a microphone (demo/test mode only). */
+  const addSimulatedSegment = useCallback((speaker: Speaker, rawText: string, language = 'en') => {
+    const text = rawText.trim();
+    if (!text) return;
+    const seq = counter.current++;
+    setSegments((list) => [
+      ...list,
+      {
+        id: `seg-${seq}`,
+        seq,
+        engine: 'simulated_text',
+        engineVersion: 'demo-1',
+        locked: false,
+        startMs: 0,
+        endMs: 0,
+        text,
+        originalText: text,
+        edited: false,
+        language,
+        speaker,
+      },
+    ]);
+  }, []);
 
   return {
     quiet,
@@ -188,6 +211,7 @@ export function useAsrRecording(sessionId: string, makeDeps?: () => AsrDeps) {
     lastRun,
     load,
     lockAll,
+    addSimulatedSegment,
     state,
     error,
     reconnecting,

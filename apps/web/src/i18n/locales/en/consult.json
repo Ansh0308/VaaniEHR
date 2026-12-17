@@ -179,11 +179,23 @@
       "asked": "Asked",
       "dismiss": "Dismiss",
       "snooze": "Snooze",
+      "askedHint": "Marking Asked records that the question was put to the patient so it is not repeated. Confirm a clinical fact and concept link to supply the patient's answer.",
       "redFlagOpen": "A pathway red-flag condition is met. Review it in the notice above.",
       "redFlagAcknowledged": "Pathway red-flag condition acknowledged. The pathway makes no further suggestions while it applies.",
       "abstain": "Not enough information, no suggestion.",
+      "abstainHint": "Confirm a clinical fact and link its concept to give the pathway engine information to evaluate.",
       "complete": "No further questions from the pathway.",
+      "capReached": "Session question limit reached ({{used}} of {{cap}}).",
+      "reasonLabel": "Engine status:",
+      "pathwayStatus": "Pathway: {{title}} ({{status}})",
       "conflict": "Confirmed facts disagree for: {{slots}}. These count as unknown."
+    },
+    "simulated": {
+      "title": "Demo mode - simulated transcript (no microphone)",
+      "loadPreset": "Load synthetic transcript",
+      "speakerLabel": "Simulated speaker",
+      "lineLabel": "Simulated transcript line",
+      "addLine": "Add simulated transcript line"
     },
     "redFlag": {
       "title": "Pathway red-flag condition met - doctor to review",

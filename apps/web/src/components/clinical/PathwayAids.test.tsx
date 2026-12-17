@@ -177,6 +177,47 @@ describe('consent withdrawn', () => {
     expect(screen.getByText(/red-flag condition acknowledged \(Toy condition B\)/)).toBeTruthy();
     expect(screen.getByText(/shown read only/)).toBeTruthy();
   });
+
+  it('shows askedHint under actions, and explains ABSTAIN and COMPLETE with cap status', () => {
+    const { rerender } = render(<QuestionPanel {...questionProps()} />);
+    expect(screen.getByText(/Marking Asked records that the question was put/)).toBeTruthy();
+
+    rerender(
+      <QuestionPanel
+        {...questionProps({
+          next: next({
+            outcome: 'ABSTAIN',
+            eventId: null,
+            ask: null,
+            reasonText: 'insufficient confirmed facts',
+            questionsUsed: 0,
+            questionCap: 8,
+          }),
+        })}
+      />,
+    );
+    expect(screen.getByText('Not enough information, no suggestion.')).toBeTruthy();
+    expect(screen.getByText('insufficient confirmed facts')).toBeTruthy();
+    expect(screen.getByText(/Confirm a clinical fact and link its concept/)).toBeTruthy();
+    expect(screen.getByText(/0 handled so far; at most 8 are suggested/)).toBeTruthy();
+
+    rerender(
+      <QuestionPanel
+        {...questionProps({
+          next: next({
+            outcome: 'COMPLETE',
+            eventId: null,
+            ask: null,
+            reasonText: 'question cap reached',
+            questionsUsed: 8,
+            questionCap: 8,
+          }),
+        })}
+      />,
+    );
+    expect(screen.getByText('No further questions from the pathway.')).toBeTruthy();
+    expect(screen.getByText('Session question limit reached (8 of 8).')).toBeTruthy();
+  });
 });
 
 describe('RedFlagBanner', () => {

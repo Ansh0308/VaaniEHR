@@ -935,3 +935,43 @@ describe('failure modes: nothing is silently skipped (Phase 8 Run 2)', () => {
     expect(await screen.findByText('Speech recognition is not available right now')).toBeTruthy();
   });
 });
+
+describe('mic-free simulated transcript workflow (Phase 6C)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('is hidden when demoMode is off', async () => {
+    await open();
+    await screen.findByRole('heading', { name: 'Consultation', level: 1 });
+    expect(screen.queryByTestId('simulated-transcript-box')).toBeNull();
+  });
+
+  it('is hidden when consent is missing even in demoMode', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
+    await open(consentWith(true, false));
+    await screen.findByRole('heading', { name: 'Consultation', level: 1 });
+    expect(screen.queryByTestId('simulated-transcript-box')).toBeNull();
+  });
+
+  it('loads synthetic transcript without opening a mic or WebSocket and saves via API', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
+    vi.mocked(createBrowserCapture).mockClear();
+    sockets.length = 0;
+    const app = await open(consentWith(true, true), 'en', {
+      'PUT /sessions/:id/transcript/segments': () => ({
+        data: { segments: [], draftCount: 2, confirmedCount: 0 },
+      }),
+    });
+    const box = await screen.findByTestId('simulated-transcript-box');
+    fireEvent.click(within(box).getByRole('button', { name: 'Load synthetic transcript' }));
+    expect(await screen.findByText('Namaste, tav kyarthi chhe?')).toBeTruthy();
+    expect(screen.getByText('Drug-A twice a day.')).toBeTruthy();
+    expect(createBrowserCapture).not.toHaveBeenCalled();
+    expect(sockets).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+    await waitFor(() =>
+      expect(app.callsTo('PUT', `/sessions/${SESSION}/transcript/segments`)).toHaveLength(1),
+    );
+  });
+});

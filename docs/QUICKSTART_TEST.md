@@ -76,19 +76,13 @@ An independent reviewer or examiner should execute the following steps in an iso
    ```
    *Expected:* Linting, typechecking, database tests, Python tests (pytest), and repository guards pass.
 
-6. **Launch services (demo mode):**
+6. **Launch services (isolated demo mode):**
    ```powershell
-   Add-Content apps\api-node\.env "PATHWAYS_ALLOW_TEST=true"
-   Add-Content apps\api-node\.env "PATHWAYS_DIR=$PWD\packages\rules\fixtures\pathways"
-   Add-Content apps\api-node\.env "PATHWAYS_SLOT_MAP=$PWD\packages\rules\fixtures\pathways\_toy\slot-map.json"
-   Add-Content apps\asr-py\.env "ASR_ENABLE_MOCK=true"
-
-   # In separate terminals:
-   npm run dev:api
-   npm run dev:asr
-   npm run dev:web
+   npm run dev:demo
    ```
-   *Expected:* Web UI accessible at `http://localhost:5173`; login works with fake dev credentials; simulated data banner is visible.
+   *(This starts `api-node`, `asr-py`, and `web` with `_toy` pathways, `_toy/slot-map.json`, `toy-concepts.json`, `ASR_ENABLE_MOCK=true`, `LLM_PROVIDER=mock`, and `VITE_DEMO_MODE=true` in child-process memory only—without editing `.env` files. Standard `npm run dev:api` continues to fail closed with 0 pathways.)*
+
+   *Expected:* Web UI accessible at `http://localhost:5173`; login works with fake dev credentials from `data/dev-credentials.json`; simulated data banner and **Load synthetic transcript** demo controls are visible. Follow `docs/DEMO_SCRIPT.md` for the full `q1` -> `q2` walkthrough.
 
 ---
 

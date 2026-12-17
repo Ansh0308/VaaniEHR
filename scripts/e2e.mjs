@@ -332,6 +332,7 @@ try {
     VITE_API_BASE_URL: API,
     VITE_ASR_WS_URL: ASR,
     VITE_ASR_HTTP_URL: `http://127.0.0.1:${ASR_PORT}`,
+    VITE_DEMO_MODE: 'true',
   });
   // the speech service runs with the MOCK engine only: no key, no vendor call, no network beyond this machine
   const internalSecret = randomBytes(32).toString('hex');
@@ -711,23 +712,15 @@ try {
   {
     const { context, page } = await newPage(browser);
     await signIn(page, 'doctor');
-    const [owner] = await appQuery(
-      'SELECT clinicos_clinic_id AS clinic, clinicos_doctor_id AS doctor FROM consultation_session WHERE id = $1',
-      [sessionId],
-    );
-    const addFact = (concept) =>
-      appQuery(
-        `INSERT INTO extracted_fact (session_id, clinic_id, type, value, source, status, pipeline, confirmed_at,
-           confirmed_by, concept_id, concept_status, concept_confirmed_by, concept_confirmed_at)
-         VALUES ($1,$2,'duration',$3,'manual','confirmed','manual', now(), $4, $5, 'confirmed', $4, now())`,
-        [sessionId, owner.clinic, `toy fact ${concept}`, owner.doctor, concept],
-      );
     const open = async () => {
       await goInApp(page, '/doctor');
       await page.getByRole('heading', { name: 'Doctor dashboard', level: 1 }).waitFor();
       await goInApp(page, `/consult/${sessionId}`);
     };
     await open();
+    // Verify mic-free simulated transcript controls are present in demo mode
+    await page.getByTestId('simulated-transcript-box').waitFor();
+
     const questions = page.getByRole('region', { name: 'Suggested questions' });
     await questions.getByText('Test pathway - not clinical').waitFor();
     await questions.getByText('Toy question: is toy symptom 2 present?').waitFor(); // symptom 1 is known since the concept was confirmed
@@ -738,10 +731,15 @@ try {
     await questions.getByRole('button', { name: 'Asked' }).click();
     await questions.getByText(/1 handled so far/).waitFor();
 
-    // two confirmed facts that carry toy concept ids: a symptom and the red-flag slot
-    await addFact('toy_c_toy_symptom_1');
-    await addFact('toy_c_toy_redflag_1');
-    await open();
+    // Add the toy red-flag fact through the real UI (Add a fact by hand -> Confirm concept), no SQL shortcut
+    await page.getByRole('button', { name: 'Add a fact by hand' }).click();
+    await page.getByRole('textbox', { name: 'Fact' }).fill('toy warning sign');
+    await page.getByRole('button', { name: 'Add fact' }).click();
+    const factRF = page.getByRole('group', { name: 'Symptoms: toy warning sign' });
+    await factRF.waitFor({ timeout: 30_000 });
+    await factRF.getByRole('button', { name: 'Confirm concept' }).click();
+    await factRF.getByText('Concept: toy warning sign (unreviewed list)').waitFor();
+
     const banner = page.getByTestId('red-flag-banner');
     await banner.waitFor();
     check(
@@ -771,9 +769,32 @@ try {
       ),
       'the working condition is shown after it is selected',
     );
+    // Test Undo and re-select through the UI
+    await candidatesPanel.getByRole('button', { name: 'Undo' }).click();
+    await candidatesPanel.getByTestId('working-condition').waitFor({ state: 'detached' });
+    await candidatesPanel
+      .locator('[data-candidate="toy_condition_a"]')
+      .getByRole('button', { name: 'Select as working condition' })
+      .click();
+    await candidatesPanel.getByTestId('working-condition').waitFor();
     check(
       !/%|confidence/i.test(await candidatesPanel.innerText()),
       'the candidates show no percentage or confidence',
+    );
+    // Verify persistence across navigation and audit trail via read-only DB inspection
+    await open();
+    await candidatesPanel.getByTestId('working-condition').waitFor();
+    const auditRows = await appQuery(
+      `SELECT action FROM audit_log WHERE session_id = $1 AND action IN ('QUESTION_ACTED', 'RED_FLAG_ACKNOWLEDGED', 'CANDIDATE_SELECTED', 'CANDIDATE_SELECTION_UNDONE')`,
+      [sessionId],
+    );
+    const actions = new Set(auditRows.map((r) => r.action));
+    check(
+      actions.has('QUESTION_ACTED') &&
+        actions.has('RED_FLAG_ACKNOWLEDGED') &&
+        actions.has('CANDIDATE_SELECTED') &&
+        actions.has('CANDIDATE_SELECTION_UNDONE'),
+      'pathway question actions, red-flag acknowledgement, and working-condition select/undo are audited',
     );
     await scan(page, 'en consultation (pathway aids, working condition)');
     await signOut(page);
@@ -799,8 +820,9 @@ try {
     await doctor.page.getByRole('group', { name: 'Symptoms: Namaste, tav kyarthi' }).waitFor();
     check(
       (await doctor.page.getByText('Text changed - re-check').count()) === 0 &&
-        (await doctor.page.getByRole('group', { name: /^Symptoms:/ }).count()) === 1,
-      'withdrawal removed the heard and stale facts and kept the confirmed one',
+        (await doctor.page.getByRole('group', { name: /^Symptoms:/ }).count()) === 2 &&
+        (await doctor.page.getByRole('group', { name: 'Symptoms: toy warning sign' }).isVisible()),
+      'withdrawal removed the heard and stale facts and kept the confirmed ones',
     );
     const afterQuestions = doctor.page.getByRole('region', { name: 'Suggested questions' });
     await afterQuestions.getByText(/consent is not on record/).waitFor();

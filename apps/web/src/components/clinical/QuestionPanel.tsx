@@ -137,6 +137,14 @@ export function QuestionPanel(props: QuestionPanelProps) {
                   cap: next.questionCap,
                 })}
               </p>
+              {next.pathwayTitle && next.pathwayStatus ? (
+                <p className="text-xs text-body">
+                  {t('consult:pathway.questions.pathwayStatus', {
+                    title: next.pathwayTitle,
+                    status: next.pathwayStatus,
+                  })}
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="primary"
@@ -160,6 +168,7 @@ export function QuestionPanel(props: QuestionPanelProps) {
                   {t('consult:pathway.questions.snooze')}
                 </Button>
               </div>
+              <p className="text-xs text-body">{t('consult:pathway.questions.askedHint')}</p>
             </div>
           ) : next.outcome === 'RED_FLAG' ? (
             <p className="text-base text-ink" data-outcome="RED_FLAG">
@@ -168,13 +177,50 @@ export function QuestionPanel(props: QuestionPanelProps) {
                 : t('consult:pathway.questions.redFlagOpen')}
             </p>
           ) : next.outcome === 'ABSTAIN' ? (
-            <p className="text-base text-ink" data-outcome="ABSTAIN">
-              {t('consult:pathway.questions.abstain')}
-            </p>
+            <div className="flex flex-col gap-2" data-outcome="ABSTAIN">
+              <p className="text-base text-ink">{t('consult:pathway.questions.abstain')}</p>
+              {next.reasonText ? (
+                <p className="text-sm text-body">
+                  <span className="font-semibold text-ink">
+                    {t('consult:pathway.questions.reasonLabel')}{' '}
+                  </span>
+                  <span lang={props.lang}>{next.reasonText}</span>
+                </p>
+              ) : null}
+              <p className="text-sm text-body">{t('consult:pathway.questions.abstainHint')}</p>
+              <p className="text-xs text-body">
+                {t('consult:pathway.questions.count', {
+                  used: next.questionsUsed,
+                  cap: next.questionCap,
+                })}
+              </p>
+            </div>
           ) : (
-            <p className="text-base text-ink" data-outcome="COMPLETE">
-              {t('consult:pathway.questions.complete')}
-            </p>
+            <div className="flex flex-col gap-2" data-outcome="COMPLETE">
+              <p className="text-base text-ink">{t('consult:pathway.questions.complete')}</p>
+              {next.reasonText ? (
+                <p className="text-sm text-body">
+                  <span className="font-semibold text-ink">
+                    {t('consult:pathway.questions.reasonLabel')}{' '}
+                  </span>
+                  <span lang={props.lang}>{next.reasonText}</span>
+                </p>
+              ) : null}
+              {next.questionsUsed >= next.questionCap && next.questionCap > 0 ? (
+                <p className="text-sm font-semibold text-ink">
+                  {t('consult:pathway.questions.capReached', {
+                    used: next.questionsUsed,
+                    cap: next.questionCap,
+                  })}
+                </p>
+              ) : null}
+              <p className="text-xs text-body">
+                {t('consult:pathway.questions.count', {
+                  used: next.questionsUsed,
+                  cap: next.questionCap,
+                })}
+              </p>
+            </div>
           )}
           {next.slotConflicts.length > 0 ? (
             <p className="text-sm text-body">
