@@ -128,7 +128,7 @@ describe('forged and altered tokens', () => {
   });
   it('flipping one character of the payload or the signature breaks the token', async () => {
     const [head, payload, sig] = doctor.split('.') as [string, string, string];
-    const flip = (s: string) => s.slice(0, -2) + (s.endsWith('A') ? 'B' : 'A') + s.slice(-1);
+    const flip = (s: string) => `${s.slice(0, -2)}${s.at(-2) === 'A' ? 'B' : 'A'}${s.slice(-1)}`;
     expect((await me([head, flip(payload), sig].join('.'))).status).toBe(401);
     expect((await me([head, payload, flip(sig)].join('.'))).status).toBe(401);
     // a payload that says admin with the original signature

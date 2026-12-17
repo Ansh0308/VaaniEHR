@@ -77,6 +77,7 @@
     "bench:validate": "node scripts/py.mjs exec -m app.bench.dataset",
     "bench:convert": "node scripts/py.mjs exec -m app.bench.convert",
     "bench:run": "node scripts/py.mjs exec -m app.bench.runner",
+    "bench:asr": "node scripts/py.mjs exec -m app.bench.asr_benchmark",
     "bench:split": "node scripts/py.mjs exec -m app.bench.split"
   },
   "devDependencies": {

@@ -10,7 +10,7 @@ Status codes: **NOW** = computable with code and data that exist; **DATA** = the
 
 | Metric | What | Status | Why / what is missing |
 |---|---|---|---|
-| M-01 WER / CER | ASR error rates per engine, language, speaker role | **NOW** for the clips that have audio (clip01); **DATA** for the 100-clip set | Scoring is built (script-aware WER; CER added). Needs more audio, more speakers, doctor/patient roles |
+| M-01 WER / CER / MER | ASR error rates per engine, language, speaker role | **NOW** for verified audio (`clip01.wav` via `npm run bench:asr -- --models faster-whisper:small`); **DATA** for the 100-clip set | Scoring is built (script-aware WER; CER; MER; error categories; RTF). 10 of 11 cases (`clip02..clip11`) are text-only and explicitly excluded. Needs more audio, more speakers, doctor/patient roles |
 | M-02 Medicine-name accuracy | spoken medicine mentions normalised to the right NLEM generic | **NOW** (code + 11 texts) / **DATA** for a meaningful sample | Needs gold medicine mentions in the cases; the NLEM table exists |
 | M-03 Fact P/R/F1 + negation F1 | against gold facts | **NOW** (existing `eval:extraction`; 11 cases with gold) | Real-model runs only through the opt-in, capped, simulated-text path |
 | M-04 Hallucination rate | ungrounded facts / total | **NOW** | Already counted by the grounding step; now reported as a rate |

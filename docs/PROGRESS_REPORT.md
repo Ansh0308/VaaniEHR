@@ -8,7 +8,7 @@ This report reconciles repository evidence with PRD v1.1 and accepted ADRs. `doc
 |---|---|---|
 | Consent, identity, patient/session workflow, audit | Implemented in the standalone prototype with code/tests | Uses VaaniEHR development auth and stand-in data, not ClinicOS. |
 | Speech and fact extraction | Partial | Mock/default paths and small acted/synthetic evidence; no real-patient use or validated study. |
-| Guided questions | Partial | Authoring, locked loader, engine and UI exist; committed content is toy/test only. |
+| Guided questions | Partial (Tech complete; clinical pathways pending) | Authoring lifecycle (`submit`/`approve`/`reject`), locked loader, engine, UI, `dev:demo` launcher, and UI-only E2E (`e2e passed`) exist. **Phase 6C manual acceptance: 10/10 PASS** (login, consent, synthetic transcript, grounded fact confirmation, question suggestions, doctor actions, persistence, red-flag acknowledgement, working condition/Undo, sign-off, FHIR). Committed content remains toy/test only (`OCI-019`). |
 | Medicines/templates and prescription draft | Partial | NLEM import/admin/template mechanics exist; clinical review, codes, routes and safety checks remain incomplete. |
 | Suggestions and clinical safety (F6/Phase 7) | **Not implemented** | Preparation schema/locks exist only. No runtime clinical rules or active safety suite. |
 | Sign-off, record and amendments | Implemented in the prototype | Existing `NotConfiguredSafetyChecks` acknowledgement is not a safety engine. |
